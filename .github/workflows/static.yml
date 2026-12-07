@@ -1,0 +1,47 @@
+name: Deploy Plastic Rise v3.2 (4) to Pages
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  build:
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Extract website from the uploaded ZIP
+        shell: bash
+        run: |
+          archive="塑界崛起_正式版_v3.2 (4).zip"
+          extract_dir="$RUNNER_TEMP/plastic-rise"
+          unzip -q "$archive" -d "$extract_dir"
+          source_dir=$(find "$extract_dir" -mindepth 2 -maxdepth 2 -type f -name index.html -printf '%h\n' -quit)
+          test -n "$source_dir"
+          mkdir _site
+          cp -R "$source_dir"/{index.html,css,fonts,img,js} _site/
+      - name: Upload website artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5
